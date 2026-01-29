@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyrano - Basic Example</title>
+  <style>
+    :root {
+      --bg-primary: #0f0f23;
+      --bg-secondary: #1a1a2e;
+      --bg-tertiary: #16213e;
+      --accent-primary: #e94560;
+      --accent-secondary: #0f3460;
+      --text-primary: #eaeaea;
+      --text-secondary: #a0a0a0;
+      --success: #00d9a5;
+      --warning: #ffc107;
+      --error: #ff4757;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+      background-image: 
+        radial-gradient(ellipse at top, rgba(233, 69, 96, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at bottom, rgba(15, 52, 96, 0.2) 0%, transparent 50%);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--accent-primary), #ff8a80);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 0.1em;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid rgba(233, 69, 96, 0.2);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .status-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--error);
+      box-shadow: 0 0 10px var(--error);
+      transition: all 0.3s ease;
+    }
+
+    .status-indicator.connected {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .status-indicator.connecting {
+      background: var(--warning);
+      box-shadow: 0 0 10px var(--warning);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-text {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), #ff6b7a);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--accent-secondary);
+    }
+
+    .btn-danger {
+      background: rgba(255, 71, 87, 0.2);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--error);
+      color: white;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .config-section {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--bg-primary);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.2s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .messages {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .message {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      background: var(--accent-secondary);
+      border-left: 3px solid var(--accent-primary);
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .message.assistant {
+      background: rgba(0, 217, 165, 0.1);
+      border-left: 3px solid var(--success);
+      align-self: flex-start;
+      max-width: 85%;
+    }
+
+    .message.system {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--text-secondary);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .message-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.25rem;
+      opacity: 0.7;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .input-row input {
+      flex: 1;
+    }
+
+    .waveform-container {
+      height: 60px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .mic-active {
+      color: var(--success) !important;
+    }
+
+    .mic-inactive {
+      color: var(--error) !important;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--accent-secondary);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+  </style>
+</head>
+<body>
+  <h1>CYRANO</h1>
+  <p class="subtitle">Voice Agent Framework</p>
+
+  <!-- Hidden audio container -->
+  <div id="audioContainer" style="display: none;"></div>
+
+  <div class="container">
+    <!-- Configuration Card -->
+    <div class="card">
+      <div class="config-section">
+        <label for="apiKey">OpenAI API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-..." />
+      </div>
+      <div class="config-section">
+        <label for="instructions">Agent Instructions</label>
+        <textarea id="instructions" placeholder="You are a helpful assistant...">You are a friendly and helpful assistant. Keep your responses concise and conversational.</textarea>
+      </div>
+    </div>
+
+    <!-- Status & Controls Card -->
+    <div class="card">
+      <div class="status-bar">
+        <div class="status-indicator" id="statusIndicator"></div>
+        <span class="status-text" id="statusText">Disconnected</span>
+      </div>
+
+      <div class="waveform-container">
+        <canvas id="waveform"></canvas>
+      </div>
+
+      <div class="controls">
+        <button class="btn-primary" id="connectBtn">
+          <span>⚡</span> Connect
+        </button>
+        <button class="btn-danger" id="disconnectBtn" disabled>
+          <span>✕</span> Disconnect
+        </button>
+        <button class="btn-secondary" id="micBtn" disabled>
+          <span id="micIcon">🎤</span> <span id="micText">Mute</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages Card -->
+    <div class="card">
+      <div class="messages" id="messages">
+        <div class="empty-state">
+          Messages will appear here once connected...
+        </div>
+      </div>
+
+      <div class="input-row" style="margin-top: 1rem;">
+        <input type="text" id="messageInput" placeholder="Type a message..." disabled />
+        <button class="btn-primary" id="sendBtn" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // Import from local build (when running with a dev server)
+    // In production, you would use: import { RealtimeAgent, RealtimeSession } from 'cyrano';
+    import { RealtimeAgent, RealtimeSession } from '../../dist/index.mjs';
+
+    // DOM Elements
+    const apiKeyInput = document.getElementById('apiKey');
+    const instructionsInput = document.getElementById('instructions');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusText = document.getElementById('statusText');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const micBtn = document.getElementById('micBtn');
+    const micIcon = document.getElementById('micIcon');
+    const micText = document.getElementById('micText');
+    const messagesContainer = document.getElementById('messages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const waveformCanvas = document.getElementById('waveform');
+    const ctx = waveformCanvas.getContext('2d');
+
+    let session = null;
+    let animationId = null;
+
+    // Update UI based on connection status
+    function updateStatus(status) {
+      statusIndicator.className = 'status-indicator';
+      
+      switch (status) {
+        case 'connected':
+          statusIndicator.classList.add('connected');
+          statusText.textContent = 'Connected';
+          connectBtn.disabled = true;
+          disconnectBtn.disabled = false;
+          micBtn.disabled = false;
+          messageInput.disabled = false;
+          sendBtn.disabled = false;
+          break;
+        case 'connecting':
+          statusIndicator.classList.add('connecting');
+          statusText.textContent = 'Connecting...';
+          connectBtn.disabled = true;
+          break;
+        case 'disconnected':
+          statusText.textContent = 'Disconnected';
+          connectBtn.disabled = false;
+          disconnectBtn.disabled = true;
+          micBtn.disabled = true;
+          messageInput.disabled = true;
+          sendBtn.disabled = true;
+          break;
+      }
+    }
+
+    // Add message to UI
+    function addMessage(type, content) {
+      // Remove empty state if present
+      const emptyState = messagesContainer.querySelector('.empty-state');
+      if (emptyState) {
+        emptyState.remove();
+      }
+
+      const messageEl = document.createElement('div');
+      messageEl.className = `message ${type}`;
+      
+      const labelText = type === 'user' ? 'You' : type === 'assistant' ? 'Assistant' : 'System';
+      messageEl.innerHTML = `
+        <div class="message-label">${labelText}</div>
+        <div>${content}</div>
+      `;
+      
+      messagesContainer.appendChild(messageEl);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Draw waveform
+    function drawWaveform(analyserNode) {
+      if (!analyserNode) {
+        ctx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+        return;
+      }
+
+      const bufferLength = analyserNode.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function draw() {
+        if (!session || session.status !== 'connected') {
+          ctx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+          return;
+        }
+
+        animationId = requestAnimationFrame(draw);
+        analyserNode.getByteTimeDomainData(dataArray);
+
+        // Set canvas size
+        waveformCanvas.width = waveformCanvas.offsetWidth * 2;
+        waveformCanvas.height = waveformCanvas.offsetHeight * 2;
+
+        ctx.fillStyle = '#0f0f23';
+        ctx.fillRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#e94560';
+        ctx.beginPath();
+
+        const sliceWidth = waveformCanvas.width / bufferLength;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = (v * waveformCanvas.height) / 2;
+
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+
+          x += sliceWidth;
+        }
+
+        ctx.lineTo(waveformCanvas.width, waveformCanvas.height / 2);
+        ctx.stroke();
+      }
+
+      draw();
+    }
+
+    // Update microphone button state
+    function updateMicButton(enabled) {
+      if (enabled) {
+        micIcon.textContent = '🎤';
+        micIcon.className = 'mic-active';
+        micText.textContent = 'Mute';
+      } else {
+        micIcon.textContent = '🔇';
+        micIcon.className = 'mic-inactive';
+        micText.textContent = 'Unmute';
+      }
+    }
+
+    // Connect button handler
+    connectBtn.addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        alert('Please enter your OpenAI API key');
+        return;
+      }
+
+      try {
+        // Create agent with current instructions
+        const agent = new RealtimeAgent({
+          name: 'Assistant',
+          instructions: instructionsInput.value.trim(),
+          voice: 'alloy',
+        });
+
+        // Add a sample tool
+        agent.addTool({
+          name: 'get_current_time',
+          description: 'Get the current date and time',
+          handler: () => {
+            return new Date().toLocaleString();
+          }
+        });
+
+        // Create session
+        session = new RealtimeSession(agent);
+
+        // Set up event listeners
+        session.on('connection.changed', (status) => {
+          updateStatus(status);
+          if (status === 'connected') {
+            addMessage('system', 'Connected to OpenAI Realtime API');
+            drawWaveform(session.analyserNode);
+            updateMicButton(session.isMicrophoneEnabled);
+            
+            // Ensure audio is playing
+            const audioEl = session.audioElement;
+            if (audioEl) {
+              audioEl.play().catch(err => {
+                console.log('Autoplay blocked:', err);
+                addMessage('system', 'Click anywhere to enable audio');
+              });
+            }
+          }
+        });
+
+        session.on('message.completed', (message) => {
+          addMessage(message.type, message.content);
+        });
+
+        session.on('error', (error) => {
+          addMessage('system', `Error: ${error.message}`);
+        });
+
+        session.on('function.called', ({ name, arguments: args }) => {
+          addMessage('system', `Calling function: ${name}(${JSON.stringify(args)})`);
+        });
+
+        session.on('audio.started', () => {
+          console.log('[Example] Audio started event received');
+          addMessage('system', 'Audio track received');
+        });
+
+        // Connect
+        updateStatus('connecting');
+        
+        // Prepare audio container before connecting
+        const audioContainer = document.getElementById('audioContainer');
+        audioContainer.innerHTML = '';
+        
+        await session.connect({
+          apiKey,
+          enableMicrophone: true,
+          enableSpeaker: true,
+        });
+        
+        // Add audio element to DOM immediately after connect
+        const audioEl = session.audioElement;
+        if (audioEl) {
+          console.log('[Example] Adding audio element to DOM');
+          audioContainer.appendChild(audioEl);
+        }
+
+      } catch (error) {
+        console.error('Connection failed:', error);
+        addMessage('system', `Connection failed: ${error.message}`);
+        updateStatus('disconnected');
+      }
+    });
+
+    // Disconnect button handler
+    disconnectBtn.addEventListener('click', () => {
+      if (session) {
+        session.disconnect();
+        session = null;
+        addMessage('system', 'Disconnected');
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+        }
+      }
+    });
+
+    // Microphone toggle handler
+    micBtn.addEventListener('click', async () => {
+      if (session) {
+        const enabled = await session.toggleMicrophone();
+        updateMicButton(enabled);
+      }
+    });
+
+    // Send message handler
+    function sendMessage() {
+      const content = messageInput.value.trim();
+      if (content && session && session.isConnected) {
+        session.sendMessage(content);
+        addMessage('user', content);
+        messageInput.value = '';
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+
+    // Initialize canvas size
+    waveformCanvas.width = waveformCanvas.offsetWidth * 2;
+    waveformCanvas.height = waveformCanvas.offsetHeight * 2;
+  </script>
+</body>
+</html>
