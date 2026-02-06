@@ -39,6 +39,7 @@ type EventCallback<K extends keyof SessionEventMap> = (data: SessionEventMap[K])
 export class RealtimeSession {
   private agent: RealtimeAgent;
   private config: SessionConfig;
+  private _label: string;
   
   // Connection state
   private _status: ConnectionStatus = 'disconnected';
@@ -62,8 +63,9 @@ export class RealtimeSession {
   // Event listeners
   private eventListeners: Map<string, Set<Function>> = new Map();
 
-  constructor(agent: RealtimeAgent, config?: SessionConfig) {
+  constructor(agent: RealtimeAgent, config?: SessionConfig, label?: string) {
     this.agent = agent;
+    this._label = label || '';
     this.config = {
       modalities: ['text', 'audio'],
       inputAudioTranscription: { model: 'whisper-1' },
@@ -88,6 +90,15 @@ export class RealtimeSession {
 
   get isConnected(): boolean {
     return this._status === 'connected';
+  }
+
+  get label(): string {
+    return this._label;
+  }
+
+  /** Helper for logging with session label */
+  private get logPrefix(): string {
+    return this._label ? `[Cyrano:${this._label}]` : '[Cyrano]';
   }
 
   get isMicrophoneEnabled(): boolean {
@@ -172,7 +183,7 @@ export class RealtimeSession {
       await this.peerConnection.setLocalDescription(offer);
 
       // Connect to OpenAI
-      const model = this.agent.model || 'gpt-4o-realtime';
+      const model = this.agent.model || 'gpt-realtime';
       const response = await fetch(`https://api.openai.com/v1/realtime?model=${model}`, {
         method: 'POST',
         headers: {
@@ -183,7 +194,9 @@ export class RealtimeSession {
       });
 
       if (!response.ok) {
-        throw new Error(`Connection failed: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        console.error('[Cyrano] Connection error:', response.status, errorText);
+        throw new Error(`Connection failed: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
       // Set remote description
@@ -196,12 +209,49 @@ export class RealtimeSession {
       // Enable speaker if requested
       this._isSpeakerEnabled = options.enableSpeaker ?? true;
 
+      // Wait for data channel to open
+      await this.waitForDataChannel();
+
     } catch (error) {
       this.cleanup();
       this._status = 'disconnected';
       this.emit('connection.changed', 'disconnected');
       throw error;
     }
+  }
+
+  /**
+   * Wait for the data channel to open
+   */
+  private waitForDataChannel(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!this.dataChannel) {
+        reject(new Error('No data channel'));
+        return;
+      }
+
+      if (this.dataChannel.readyState === 'open') {
+        resolve();
+        return;
+      }
+
+      const timeout = setTimeout(() => {
+        reject(new Error('Data channel open timeout'));
+      }, 10000);
+
+      const onOpen = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+
+      const onError = (error: Event) => {
+        clearTimeout(timeout);
+        reject(new Error(`Data channel error: ${error}`));
+      };
+
+      this.dataChannel.addEventListener('open', onOpen, { once: true });
+      this.dataChannel.addEventListener('error', onError, { once: true });
+    });
   }
 
   /**
@@ -328,6 +378,80 @@ export class RealtimeSession {
 
     Object.assign(this.config, config);
     this.sendSessionUpdate();
+  }
+
+  /**
+   * Cancel the current response (stops AI from speaking)
+   */
+  cancelResponse(): void {
+    if (!this.isConnected || !this.dataChannel) {
+      return;
+    }
+
+    console.log('[Cyrano] Cancelling current response');
+
+    const event = {
+      type: 'response.cancel',
+    };
+
+    this.dataChannel.send(JSON.stringify(event));
+  }
+
+  /**
+   * Inject an assistant message into the conversation history.
+   * This is used for synchronizing context between dual sessions.
+   */
+  injectAssistantMessage(content: string): void {
+    if (!this.isConnected || !this.dataChannel) {
+      throw new Error('Not connected');
+    }
+
+    console.log('[Cyrano] Injecting assistant message:', content);
+
+    const event = {
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'assistant',
+        content: [
+          {
+            type: 'text',
+            text: content,
+          },
+        ],
+      },
+    };
+
+    this.dataChannel.send(JSON.stringify(event));
+  }
+
+  /**
+   * Inject a user message into the conversation history without triggering a response.
+   * This is used for synchronizing context between dual sessions.
+   */
+  injectUserMessage(content: string): void {
+    if (!this.isConnected || !this.dataChannel) {
+      throw new Error('Not connected');
+    }
+
+    console.log('[Cyrano] Injecting user message:', content);
+
+    const event = {
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'user',
+        content: [
+          {
+            type: 'input_text',
+            text: content,
+          },
+        ],
+      },
+    };
+
+    this.dataChannel.send(JSON.stringify(event));
+    // Note: We don't trigger response.create here, just inject the context
   }
 
   // ============================================================================
@@ -499,7 +623,7 @@ export class RealtimeSession {
   private handleServerEvent(eventData: string): void {
     try {
       const event = JSON.parse(eventData) as RealtimeServerEvent;
-      console.log('[Cyrano] Server event:', event.type, event);
+      console.log(`${this.logPrefix} Server event:`, event.type, event);
       
       switch (event.type) {
         case 'session.created':

@@ -261,3 +261,42 @@ export interface ResponseCreateEvent {
     instructions?: string;
   };
 }
+
+// ============================================================================
+// Dual Agent Session
+// ============================================================================
+
+export interface DualAgentConfig {
+  /** Session configuration shared by both agents */
+  sessionConfig?: SessionConfig;
+}
+
+export interface DualAgentEventMap {
+  /** Connection status changed */
+  'connection.changed': ConnectionStatus;
+  /** A message was completed (user or assistant) */
+  'message.completed': Message;
+  /** User speech transcript */
+  'transcript.user': string;
+  /** Assistant speech transcript (streaming) */
+  'transcript.assistant': string;
+  /** AI started speaking */
+  'speech.started': void;
+  /** AI finished speaking */
+  'speech.completed': void;
+  /** AI speech was interrupted by user */
+  'speech.interrupted': void;
+  /** Roles were swapped between the two agents */
+  'roles.swapped': RoleSwapInfo;
+  /** An error occurred */
+  'error': Error;
+}
+
+export interface RoleSwapInfo {
+  /** Current round number (starts at 1) */
+  round: number;
+  /** Which session is now listening ('A' or 'B') */
+  listener: 'A' | 'B';
+  /** Which session is now speaking ('A' or 'B') */
+  speaker: 'A' | 'B';
+}

@@ -25,6 +25,7 @@
 // Core classes
 export { RealtimeAgent } from './RealtimeAgent';
 export { RealtimeSession } from './RealtimeSession';
+export { DualAgentSession } from './DualAgentSession';
 
 // Types
 export type {
@@ -49,6 +50,11 @@ export type {
   Message,
   SessionEventMap,
   SessionInfo,
+  
+  // Dual Agent
+  DualAgentConfig,
+  DualAgentEventMap,
+  RoleSwapInfo,
   
   // Server events (advanced usage)
   RealtimeServerEvent,

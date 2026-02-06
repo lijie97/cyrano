@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cyrano - Basic Example</title>
+  <title>Cyrano - High Performance Voice Agent</title>
   <style>
     :root {
       --bg-primary: #0f0f23;
@@ -16,6 +16,8 @@
       --success: #00d9a5;
       --warning: #ffc107;
       --error: #ff4757;
+      --conn-a: #4ecdc4;
+      --conn-b: #ff6b9d;
     }
 
     * {
@@ -50,13 +52,21 @@
 
     .subtitle {
       color: var(--text-secondary);
-      margin-bottom: 2rem;
+      margin-bottom: 0.5rem;
       font-size: 0.9rem;
+    }
+
+    .quote {
+      color: var(--text-secondary);
+      font-style: italic;
+      margin-bottom: 2rem;
+      font-size: 0.8rem;
+      opacity: 0.7;
     }
 
     .container {
       width: 100%;
-      max-width: 700px;
+      max-width: 800px;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
@@ -68,6 +78,14 @@
       border-radius: 12px;
       padding: 1.5rem;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 1rem;
+      color: var(--accent-primary);
     }
 
     .status-bar {
@@ -105,6 +123,68 @@
     .status-text {
       font-size: 0.85rem;
       color: var(--text-secondary);
+    }
+
+    /* Connection Status */
+    .conn-status {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .conn-box {
+      padding: 1rem;
+      border-radius: 8px;
+      background: var(--bg-primary);
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    .conn-box.conn-a {
+      border-color: rgba(78, 205, 196, 0.3);
+    }
+
+    .conn-box.conn-b {
+      border-color: rgba(255, 107, 157, 0.3);
+    }
+
+    .conn-box.listening {
+      border-color: var(--conn-a);
+      box-shadow: 0 0 20px rgba(78, 205, 196, 0.2);
+    }
+
+    .conn-box.speaking {
+      border-color: var(--conn-b);
+      box-shadow: 0 0 20px rgba(255, 107, 157, 0.2);
+    }
+
+    .conn-name {
+      font-size: 0.8rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .conn-a .conn-name { color: var(--conn-a); }
+    .conn-b .conn-name { color: var(--conn-b); }
+
+    .conn-role {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .role-icon {
+      font-size: 1rem;
+    }
+
+    .round-indicator {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
     }
 
     .controls {
@@ -155,6 +235,17 @@
     .btn-danger:hover:not(:disabled) {
       background: var(--error);
       color: white;
+    }
+
+    .btn-interrupt {
+      background: rgba(255, 193, 7, 0.2);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+
+    .btn-interrupt:hover:not(:disabled) {
+      background: var(--warning);
+      color: var(--bg-primary);
     }
 
     button:disabled {
@@ -269,6 +360,23 @@
       border-radius: 8px;
       overflow: hidden;
       margin: 1rem 0;
+      position: relative;
+    }
+
+    .speaking-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .speaking-indicator.active {
+      opacity: 1;
+      color: var(--success);
     }
 
     canvas {
@@ -283,12 +391,36 @@
       font-size: 0.9rem;
     }
 
-    .mic-active {
-      color: var(--success) !important;
+    /* Architecture diagram */
+    .architecture {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2rem;
+      padding: 1rem;
+      font-size: 0.75rem;
     }
 
-    .mic-inactive {
-      color: var(--error) !important;
+    .arch-conn {
+      text-align: center;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      border: 2px dashed;
+    }
+
+    .arch-conn.a {
+      border-color: var(--conn-a);
+      color: var(--conn-a);
+    }
+
+    .arch-conn.b {
+      border-color: var(--conn-b);
+      color: var(--conn-b);
+    }
+
+    .arch-arrow {
+      color: var(--text-secondary);
+      font-size: 1.5rem;
     }
 
     /* Scrollbar styling */
@@ -312,17 +444,21 @@
 </head>
 <body>
   <h1>CYRANO</h1>
-  <p class="subtitle">Voice Agent Framework</p>
-
-  <!-- Hidden audio container -->
-  <div id="audioContainer" style="display: none;"></div>
+  <p class="subtitle">High Performance Voice Agent Framework</p>
+  <p class="quote">"One speaks, another listens — like the moonlit proxy, I carry the voice of two souls as one."</p>
 
   <div class="container">
     <!-- Configuration Card -->
     <div class="card">
+      <div class="card-title">Configuration</div>
       <div class="config-section">
         <label for="apiKey">OpenAI API Key</label>
-        <input type="password" id="apiKey" placeholder="sk-..." />
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="password" id="apiKey" placeholder="sk-..." style="flex: 1;" />
+          <label style="display: flex; align-items: center; gap: 0.25rem; margin-bottom: 0; cursor: pointer; white-space: nowrap;">
+            <input type="checkbox" id="saveKey" style="width: auto;" /> Save
+          </label>
+        </div>
       </div>
       <div class="config-section">
         <label for="instructions">Agent Instructions</label>
@@ -330,15 +466,37 @@
       </div>
     </div>
 
-    <!-- Status & Controls Card -->
+    <!-- Connection Status Card -->
     <div class="card">
+      <div class="card-title">Connection Status</div>
+      
       <div class="status-bar">
         <div class="status-indicator" id="statusIndicator"></div>
         <span class="status-text" id="statusText">Disconnected</span>
       </div>
 
+      <div class="conn-status">
+        <div class="conn-box conn-a" id="connAStatus">
+          <div class="conn-name">Connection A</div>
+          <div class="conn-role">
+            <span class="role-icon" id="connAIcon">⏸</span>
+            <span id="connARole">Idle</span>
+          </div>
+        </div>
+        <div class="conn-box conn-b" id="connBStatus">
+          <div class="conn-name">Connection B</div>
+          <div class="conn-role">
+            <span class="role-icon" id="connBIcon">⏸</span>
+            <span id="connBRole">Idle</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="round-indicator" id="roundIndicator">Round: -</div>
+
       <div class="waveform-container">
         <canvas id="waveform"></canvas>
+        <div class="speaking-indicator" id="speakingIndicator">🔊 AI Speaking (Uninterruptible)</div>
       </div>
 
       <div class="controls">
@@ -348,14 +506,34 @@
         <button class="btn-danger" id="disconnectBtn" disabled>
           <span>✕</span> Disconnect
         </button>
-        <button class="btn-secondary" id="micBtn" disabled>
-          <span id="micIcon">🎤</span> <span id="micText">Mute</span>
+        <button class="btn-interrupt" id="interruptBtn" disabled>
+          <span>✋</span> Interrupt
         </button>
       </div>
     </div>
 
+    <!-- Architecture Diagram -->
+    <div class="card">
+      <div class="card-title">How It Works</div>
+      <div class="architecture">
+        <div class="arch-conn a">
+          <div>🎤 Listening</div>
+          <div style="font-size: 0.65rem; opacity: 0.7;">VAD Enabled</div>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-conn b">
+          <div>🔊 Speaking</div>
+          <div style="font-size: 0.65rem; opacity: 0.7;">VAD Disabled</div>
+        </div>
+      </div>
+      <p style="text-align: center; font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem;">
+        Roles swap after each response. The speaking connection cannot be interrupted by noise.
+      </p>
+    </div>
+
     <!-- Messages Card -->
     <div class="card">
+      <div class="card-title">Conversation</div>
       <div class="messages" id="messages">
         <div class="empty-state">
           Messages will appear here once connected...
@@ -370,28 +548,43 @@
   </div>
 
   <script type="module">
-    // Import from local build (when running with a dev server)
-    // In production, you would use: import { RealtimeAgent, RealtimeSession } from 'cyrano';
-    import { RealtimeAgent, RealtimeSession } from '../../dist/index.mjs';
+    // Import from local build
+    import { RealtimeAgent, DualAgentSession } from '../../dist/index.mjs';
 
     // DOM Elements
     const apiKeyInput = document.getElementById('apiKey');
+    const saveKeyCheckbox = document.getElementById('saveKey');
     const instructionsInput = document.getElementById('instructions');
     const statusIndicator = document.getElementById('statusIndicator');
     const statusText = document.getElementById('statusText');
     const connectBtn = document.getElementById('connectBtn');
     const disconnectBtn = document.getElementById('disconnectBtn');
-    const micBtn = document.getElementById('micBtn');
-    const micIcon = document.getElementById('micIcon');
-    const micText = document.getElementById('micText');
+    const interruptBtn = document.getElementById('interruptBtn');
     const messagesContainer = document.getElementById('messages');
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
     const waveformCanvas = document.getElementById('waveform');
     const ctx = waveformCanvas.getContext('2d');
+    const speakingIndicator = document.getElementById('speakingIndicator');
+    const roundIndicator = document.getElementById('roundIndicator');
+    
+    // Connection status elements
+    const connAStatus = document.getElementById('connAStatus');
+    const connBStatus = document.getElementById('connBStatus');
+    const connAIcon = document.getElementById('connAIcon');
+    const connBIcon = document.getElementById('connBIcon');
+    const connARole = document.getElementById('connARole');
+    const connBRole = document.getElementById('connBRole');
 
     let session = null;
     let animationId = null;
+
+    // Load saved API Key
+    const SAVED_KEY = localStorage.getItem('openai_api_key');
+    if (SAVED_KEY) {
+      apiKeyInput.value = SAVED_KEY;
+      saveKeyCheckbox.checked = true;
+    }
 
     // Update UI based on connection status
     function updateStatus(status) {
@@ -403,7 +596,6 @@
           statusText.textContent = 'Connected';
           connectBtn.disabled = true;
           disconnectBtn.disabled = false;
-          micBtn.disabled = false;
           messageInput.disabled = false;
           sendBtn.disabled = false;
           break;
@@ -416,10 +608,45 @@
           statusText.textContent = 'Disconnected';
           connectBtn.disabled = false;
           disconnectBtn.disabled = true;
-          micBtn.disabled = true;
+          interruptBtn.disabled = true;
           messageInput.disabled = true;
           sendBtn.disabled = true;
+          updateConnRoles('A', 'idle', 'idle');
+          roundIndicator.textContent = 'Round: -';
           break;
+      }
+    }
+
+    // Update connection role display
+    function updateConnRoles(listener, listenerRole, speakerRole) {
+      const isAListener = listener === 'A';
+      
+      // Reset classes
+      connAStatus.classList.remove('listening', 'speaking');
+      connBStatus.classList.remove('listening', 'speaking');
+      
+      if (listenerRole === 'idle') {
+        connAIcon.textContent = '⏸';
+        connBIcon.textContent = '⏸';
+        connARole.textContent = 'Idle';
+        connBRole.textContent = 'Idle';
+        return;
+      }
+      
+      if (isAListener) {
+        connAStatus.classList.add('listening');
+        connBStatus.classList.add('speaking');
+        connAIcon.textContent = '🎤';
+        connBIcon.textContent = '🔊';
+        connARole.textContent = 'Listening';
+        connBRole.textContent = 'Speaking';
+      } else {
+        connBStatus.classList.add('listening');
+        connAStatus.classList.add('speaking');
+        connBIcon.textContent = '🎤';
+        connAIcon.textContent = '🔊';
+        connBRole.textContent = 'Listening';
+        connARole.textContent = 'Speaking';
       }
     }
 
@@ -471,7 +698,7 @@
         ctx.fillRect(0, 0, waveformCanvas.width, waveformCanvas.height);
 
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#e94560';
+        ctx.strokeStyle = session.isSpeaking ? '#00d9a5' : '#e94560';
         ctx.beginPath();
 
         const sliceWidth = waveformCanvas.width / bufferLength;
@@ -497,25 +724,19 @@
       draw();
     }
 
-    // Update microphone button state
-    function updateMicButton(enabled) {
-      if (enabled) {
-        micIcon.textContent = '🎤';
-        micIcon.className = 'mic-active';
-        micText.textContent = 'Mute';
-      } else {
-        micIcon.textContent = '🔇';
-        micIcon.className = 'mic-inactive';
-        micText.textContent = 'Unmute';
-      }
-    }
-
     // Connect button handler
     connectBtn.addEventListener('click', async () => {
       const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
         alert('Please enter your OpenAI API key');
         return;
+      }
+
+      // Save or remove API Key
+      if (saveKeyCheckbox.checked) {
+        localStorage.setItem('openai_api_key', apiKey);
+      } else {
+        localStorage.removeItem('openai_api_key');
       }
 
       try {
@@ -536,25 +757,41 @@
         });
 
         // Create session
-        session = new RealtimeSession(agent);
+        session = new DualAgentSession(agent);
 
         // Set up event listeners
         session.on('connection.changed', (status) => {
           updateStatus(status);
           if (status === 'connected') {
-            addMessage('system', 'Connected to OpenAI Realtime API');
-            drawWaveform(session.analyserNode);
-            updateMicButton(session.isMicrophoneEnabled);
+            addMessage('system', 'Connected - AI speech is now uninterruptible by noise!');
             
-            // Ensure audio is playing
-            const audioEl = session.audioElement;
-            if (audioEl) {
-              audioEl.play().catch(err => {
-                console.log('Autoplay blocked:', err);
-                addMessage('system', 'Click anywhere to enable audio');
-              });
+            // Get analyser from the listener session
+            if (session.listener) {
+              drawWaveform(session.listener.analyserNode);
             }
           }
+        });
+
+        session.on('roles.swapped', ({ round, listener, speaker }) => {
+          updateConnRoles(listener, 'listening', 'speaking');
+          roundIndicator.textContent = `Round: ${round}`;
+          addMessage('system', `Roles swapped - Connection ${listener} listening, Connection ${speaker} speaking`);
+        });
+
+        session.on('speech.started', () => {
+          speakingIndicator.classList.add('active');
+          interruptBtn.disabled = false;
+        });
+
+        session.on('speech.completed', () => {
+          speakingIndicator.classList.remove('active');
+          interruptBtn.disabled = true;
+        });
+
+        session.on('speech.interrupted', () => {
+          speakingIndicator.classList.remove('active');
+          interruptBtn.disabled = true;
+          addMessage('system', 'AI speech interrupted by user');
         });
 
         session.on('message.completed', (message) => {
@@ -565,34 +802,12 @@
           addMessage('system', `Error: ${error.message}`);
         });
 
-        session.on('function.called', ({ name, arguments: args }) => {
-          addMessage('system', `Calling function: ${name}(${JSON.stringify(args)})`);
-        });
-
-        session.on('audio.started', () => {
-          console.log('[Example] Audio started event received');
-          addMessage('system', 'Audio track received');
-        });
-
         // Connect
         updateStatus('connecting');
         
-        // Prepare audio container before connecting
-        const audioContainer = document.getElementById('audioContainer');
-        audioContainer.innerHTML = '';
-        
         await session.connect({
           apiKey,
-          enableMicrophone: true,
-          enableSpeaker: true,
         });
-        
-        // Add audio element to DOM immediately after connect
-        const audioEl = session.audioElement;
-        if (audioEl) {
-          console.log('[Example] Adding audio element to DOM');
-          audioContainer.appendChild(audioEl);
-        }
 
       } catch (error) {
         console.error('Connection failed:', error);
@@ -607,17 +822,17 @@
         session.disconnect();
         session = null;
         addMessage('system', 'Disconnected');
+        speakingIndicator.classList.remove('active');
         if (animationId) {
           cancelAnimationFrame(animationId);
         }
       }
     });
 
-    // Microphone toggle handler
-    micBtn.addEventListener('click', async () => {
-      if (session) {
-        const enabled = await session.toggleMicrophone();
-        updateMicButton(enabled);
+    // Interrupt button handler
+    interruptBtn.addEventListener('click', async () => {
+      if (session && session.isSpeaking) {
+        await session.interrupt();
       }
     });
 
