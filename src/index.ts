@@ -26,6 +26,7 @@
 export { RealtimeAgent } from './RealtimeAgent';
 export { RealtimeSession } from './RealtimeSession';
 export { DualAgentSession } from './DualAgentSession';
+export type { SessionFactory } from './DualAgentSession';
 
 // Types
 export type {
@@ -50,6 +51,7 @@ export type {
   Message,
   SessionEventMap,
   SessionInfo,
+  IRealtimeSession,
   
   // Dual Agent
   DualAgentConfig,

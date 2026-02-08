@@ -103,6 +103,29 @@ export interface Message {
   timestamp: Date;
 }
 
+// ============================================================================
+// IRealtimeSession Interface (for testing / dependency injection)
+// ============================================================================
+
+export interface IRealtimeSession {
+  readonly label: string;
+  readonly isMicrophoneEnabled: boolean;
+  readonly isSpeakerEnabled: boolean;
+  connect(options: SessionConnectOptions): Promise<void>;
+  disconnect(): void;
+  setMicrophone(enabled: boolean): Promise<void>;
+  setSpeaker(enabled: boolean): void;
+  clearAudioBuffer(): void;
+  commitAudioBuffer(): void;
+  triggerResponse(): void;
+  updateSession(config: Partial<SessionConfig>): void;
+  cancelResponse(): void;
+  injectAssistantMessage(content: string): void;
+  injectUserMessage(content: string): void;
+  sendMessage(content: string): void;
+  on<K extends keyof SessionEventMap>(event: K, cb: (data: SessionEventMap[K]) => void): () => void;
+}
+
 export interface SessionEventMap {
   'connection.changed': ConnectionStatus;
   'message.created': Message;
@@ -110,6 +133,14 @@ export interface SessionEventMap {
   'message.completed': Message;
   'audio.started': void;
   'audio.stopped': void;
+  /** Fires when response.created is received (AI begins generating a response) */
+  'response.started': void;
+  /** Fires when response.done is received with status=completed (AI finished normally) */
+  'response.completed': void;
+  /** Fires when response.done is received with status=cancelled/incomplete/failed */
+  'response.cancelled': { status: string; reason?: string };
+  /** Fires when output_audio_buffer.stopped is received (audio finished playing) */
+  'playback.stopped': string; // response_id
   'transcript.user': string;
   'transcript.assistant': string;
   'function.called': { name: string; arguments: Record<string, any>; callId: string };

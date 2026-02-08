@@ -54,6 +54,9 @@ export class RealtimeSession {
   private _isMicrophoneEnabled = false;
   private _isSpeakerEnabled = true;
   
+  // Response state
+  private _responseAudioStarted = false;
+  
   // Message state
   private messages: Message[] = [];
   private currentMessageId = '';
@@ -147,23 +150,25 @@ export class RealtimeSession {
       // Create peer connection
       this.peerConnection = new RTCPeerConnection();
 
-      // Handle remote audio track
+      // Handle remote audio track (fires once during WebRTC setup, NOT per speech)
       this.peerConnection.ontrack = (event) => {
-        console.log('[Cyrano] ontrack event received:', event.track.kind);
+        console.log(`${this.logPrefix} ontrack event received:`, event.track.kind);
         if (event.streams[0] && this.remoteAudioElement) {
-          console.log('[Cyrano] Setting audio srcObject');
+          console.log(`${this.logPrefix} Setting audio srcObject`);
           this.remoteAudioElement.srcObject = event.streams[0];
           
           // Try to play immediately
           this.remoteAudioElement.play()
             .then(() => {
-              console.log('[Cyrano] Audio playback started successfully');
+              console.log(`${this.logPrefix} Audio playback started successfully`);
             })
             .catch((err) => {
-              console.warn('[Cyrano] Audio autoplay blocked:', err.message);
+              console.warn(`${this.logPrefix} Audio autoplay blocked:`, err.message);
             });
           
-          this.emit('audio.started', undefined);
+          // NOTE: We intentionally do NOT emit 'audio.started' here.
+          // ontrack fires during connection setup, not when AI starts speaking.
+          // Use 'response.started' or 'audio.started' (from response.audio.delta) instead.
         }
       };
 
@@ -298,6 +303,7 @@ export class RealtimeSession {
     }
 
     this._isMicrophoneEnabled = enabled;
+    console.log(`${this.logPrefix} 🎤 setMicrophone(${enabled})`);
   }
 
   /**
@@ -316,6 +322,7 @@ export class RealtimeSession {
     if (this.remoteAudioElement) {
       this.remoteAudioElement.muted = !enabled;
     }
+    console.log(`${this.logPrefix} 🔈 setSpeaker(${enabled})`);
   }
 
   /**
@@ -376,6 +383,8 @@ export class RealtimeSession {
       throw new Error('Not connected');
     }
 
+    const vadInfo = config.turnDetection === null ? 'OFF' : config.turnDetection?.type || 'unchanged';
+    console.log(`${this.logPrefix} ⚙️ updateSession(VAD=${vadInfo})`, config);
     Object.assign(this.config, config);
     this.sendSessionUpdate();
   }
@@ -388,13 +397,55 @@ export class RealtimeSession {
       return;
     }
 
-    console.log('[Cyrano] Cancelling current response');
+    console.log(`${this.logPrefix} Cancelling current response`);
 
     const event = {
       type: 'response.cancel',
     };
 
     this.dataChannel.send(JSON.stringify(event));
+  }
+
+  /**
+   * Commit the current input audio buffer.
+   * Useful for manual mode (VAD off) to explicitly mark the end of user speech.
+   */
+  commitAudioBuffer(): void {
+    if (!this.isConnected || !this.dataChannel) {
+      return;
+    }
+
+    console.log(`${this.logPrefix} 📤 commitAudioBuffer()`);
+    this.dataChannel.send(JSON.stringify({ type: 'input_audio_buffer.commit' }));
+  }
+
+  /**
+   * Clear the current input audio buffer.
+   */
+  clearAudioBuffer(): void {
+    if (!this.isConnected || !this.dataChannel) {
+      return;
+    }
+
+    console.log(`${this.logPrefix} 🗑️ clearAudioBuffer()`);
+    this.dataChannel.send(JSON.stringify({ type: 'input_audio_buffer.clear' }));
+  }
+
+  /**
+   * Trigger a response from the AI.
+   */
+  triggerResponse(): void {
+    if (!this.isConnected || !this.dataChannel) {
+      return;
+    }
+
+    console.log(`${this.logPrefix} Triggering response`);
+    this.dataChannel.send(JSON.stringify({
+      type: 'response.create',
+      response: {
+        modalities: this.config.modalities || ['text', 'audio'],
+      },
+    }));
   }
 
   /**
@@ -531,12 +582,9 @@ export class RealtimeSession {
   }
 
   private async initAudio(enableMicrophone: boolean): Promise<void> {
-    if (!enableMicrophone) {
-      this._isMicrophoneEnabled = false;
-      return;
-    }
-
     try {
+      // ALWAYS get the microphone stream — WebRTC SDP offer requires an audio track.
+      // If enableMicrophone is false, we still create the stream but disable the track.
       this.audioStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -554,7 +602,17 @@ export class RealtimeSession {
       source.connect(analyser);
       this._analyserNode = analyser;
 
-      this._isMicrophoneEnabled = true;
+      if (!enableMicrophone) {
+        // Disable the audio track so no audio is sent, but the track
+        // still exists in the SDP offer to satisfy the API requirement.
+        for (const track of this.audioStream.getTracks()) {
+          track.enabled = false;
+        }
+        this._isMicrophoneEnabled = false;
+        console.log(`${this.logPrefix} 🎤 initAudio: stream created but mic disabled`);
+      } else {
+        this._isMicrophoneEnabled = true;
+      }
     } catch (error: any) {
       if (error.name === 'NotAllowedError') {
         throw new Error('Microphone permission denied');
@@ -620,10 +678,34 @@ export class RealtimeSession {
     this.dataChannel.send(JSON.stringify(event));
   }
 
+  private _audioDeltas = 0;
+
   private handleServerEvent(eventData: string): void {
     try {
       const event = JSON.parse(eventData) as RealtimeServerEvent;
-      console.log(`${this.logPrefix} Server event:`, event.type, event);
+
+      // ── Smart logging: reduce noise from high-frequency events ──
+      switch (event.type) {
+        case 'response.audio.delta':
+          this._audioDeltas++;
+          // First audio delta = AI audio actually started playing
+          if (!this._responseAudioStarted) {
+            this._responseAudioStarted = true;
+            console.log(`${this.logPrefix} 🔊 First audio delta (AI audio started)`);
+            this.emit('audio.started', undefined);
+          }
+          // Don't log every audio delta — too noisy
+          return;
+
+        case 'response.audio_transcript.delta':
+          // Don't log full event, just the delta text
+          this.handleTranscriptDelta(event as ResponseAudioTranscriptDeltaEvent);
+          return;
+
+        default:
+          // Log all other events with full detail
+          console.log(`${this.logPrefix} 📨 ${event.type}`, event);
+      }
       
       switch (event.type) {
         case 'session.created':
@@ -634,8 +716,12 @@ export class RealtimeSession {
           this.handleSessionUpdated(event as SessionCreatedEvent);
           break;
 
-        case 'response.audio_transcript.delta':
-          this.handleTranscriptDelta(event as ResponseAudioTranscriptDeltaEvent);
+        case 'response.created':
+          // AI begins generating a response
+          console.log(`${this.logPrefix} ⚡ response.created — AI begins generating (had ${this._audioDeltas} audio deltas from prev response)`);
+          this._responseAudioStarted = false;
+          this._audioDeltas = 0;
+          this.emit('response.started', undefined);
           break;
 
         case 'response.audio_transcript.done':
@@ -647,8 +733,29 @@ export class RealtimeSession {
           break;
 
         case 'response.done':
+          console.log(`${this.logPrefix} 🏁 response.done — status="${(event as ResponseDoneEvent).response?.status}", total audio deltas=${this._audioDeltas}`);
           this.handleResponseDone(event as ResponseDoneEvent);
           break;
+
+        // ── VAD events — critical for debugging ──
+        case 'input_audio_buffer.speech_started':
+          console.log(`${this.logPrefix} 🎙️ VAD: speech_started`);
+          break;
+
+        case 'input_audio_buffer.speech_stopped':
+          console.log(`${this.logPrefix} 🎙️ VAD: speech_stopped`);
+          break;
+
+        case 'input_audio_buffer.committed':
+          console.log(`${this.logPrefix} 🎙️ VAD: buffer auto-committed`);
+          break;
+
+        case 'output_audio_buffer.stopped': {
+          const responseId = (event as any).response_id || '';
+          console.log(`${this.logPrefix} 🔇 output_audio_buffer.stopped (playback finished) response_id=${responseId}`);
+          this.emit('playback.stopped', responseId);
+          break;
+        }
 
         case 'error':
           this.handleError(event as ErrorEvent);
@@ -727,6 +834,19 @@ export class RealtimeSession {
   }
 
   private async handleResponseDone(event: ResponseDoneEvent): Promise<void> {
+    const status = event.response?.status;
+    console.log(`${this.logPrefix} response.done status=${status}`);
+
+    // If the response was NOT completed normally, emit cancelled and bail out
+    if (status && status !== 'completed') {
+      console.warn(`${this.logPrefix} Response ended with status="${status}", not treating as completed`);
+      this.emit('response.cancelled', {
+        status,
+        reason: event.response?.status_details?.reason || event.response?.status_details?.error?.message,
+      });
+      return;
+    }
+
     const output = event.response?.output?.[0];
     
     // Check if this is a function call
@@ -753,12 +873,15 @@ export class RealtimeSession {
           callId,
         });
 
-        // Send result back
+        // Send result back (this triggers another response, so don't emit completed yet)
         this.sendFunctionResult(callId, resultString);
       } catch (error: any) {
         console.error(`Function execution failed: ${error.message}`);
         this.sendFunctionResult(callId, JSON.stringify({ error: error.message }));
       }
+    } else {
+      // Non-function-call response completed normally
+      this.emit('response.completed', undefined);
     }
   }
 
@@ -823,6 +946,7 @@ export class RealtimeSession {
     }
 
     this._isMicrophoneEnabled = false;
+    this._responseAudioStarted = false;
     this.messages = [];
     this.currentMessageId = '';
     this.currentMessageContent = '';

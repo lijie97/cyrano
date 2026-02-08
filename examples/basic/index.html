@@ -17,7 +17,9 @@
       --warning: #ffc107;
       --error: #ff4757;
       --conn-a: #4ecdc4;
+      --conn-a-dim: rgba(78, 205, 196, 0.15);
       --conn-b: #ff6b9d;
+      --conn-b-dim: rgba(255, 107, 157, 0.15);
     }
 
     * {
@@ -66,7 +68,7 @@
 
     .container {
       width: 100%;
-      max-width: 800px;
+      max-width: 900px;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
@@ -123,68 +125,6 @@
     .status-text {
       font-size: 0.85rem;
       color: var(--text-secondary);
-    }
-
-    /* Connection Status */
-    .conn-status {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin: 1rem 0;
-    }
-
-    .conn-box {
-      padding: 1rem;
-      border-radius: 8px;
-      background: var(--bg-primary);
-      border: 2px solid transparent;
-      transition: all 0.3s ease;
-    }
-
-    .conn-box.conn-a {
-      border-color: rgba(78, 205, 196, 0.3);
-    }
-
-    .conn-box.conn-b {
-      border-color: rgba(255, 107, 157, 0.3);
-    }
-
-    .conn-box.listening {
-      border-color: var(--conn-a);
-      box-shadow: 0 0 20px rgba(78, 205, 196, 0.2);
-    }
-
-    .conn-box.speaking {
-      border-color: var(--conn-b);
-      box-shadow: 0 0 20px rgba(255, 107, 157, 0.2);
-    }
-
-    .conn-name {
-      font-size: 0.8rem;
-      font-weight: bold;
-      margin-bottom: 0.5rem;
-    }
-
-    .conn-a .conn-name { color: var(--conn-a); }
-    .conn-b .conn-name { color: var(--conn-b); }
-
-    .conn-role {
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .role-icon {
-      font-size: 1rem;
-    }
-
-    .round-indicator {
-      text-align: center;
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      margin-top: 0.5rem;
     }
 
     .controls {
@@ -289,6 +229,175 @@
       min-height: 80px;
     }
 
+    /* ========================================================
+       Audio Tracks Visualization
+       ======================================================== */
+
+    .audio-tracks-card {
+      padding: 1rem 1.5rem;
+    }
+
+    .speaking-banner {
+      text-align: center;
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--success);
+      background: rgba(0, 217, 165, 0.08);
+      border: 1px solid rgba(0, 217, 165, 0.2);
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .speaking-banner.active {
+      opacity: 1;
+      max-height: 40px;
+      padding: 0.5rem;
+    }
+
+    .tracks-group {
+      margin-bottom: 6px;
+    }
+
+    .tracks-group-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+      padding-left: 2px;
+    }
+
+    .tracks-group-label.a { color: var(--conn-a); }
+    .tracks-group-label.b { color: var(--conn-b); }
+
+    .track {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      margin-bottom: 2px;
+    }
+
+    .track-label {
+      width: 50px;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      opacity: 0.8;
+    }
+
+    .track-label.a { color: var(--conn-a); }
+    .track-label.b { color: var(--conn-b); }
+
+    .track-canvas-wrap {
+      flex: 1;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .track-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .track-badge {
+      width: 52px;
+      font-size: 0.5rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .track-badge.active {
+      background: rgba(0, 217, 165, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(0, 217, 165, 0.3);
+    }
+
+    .track-badge.muted {
+      background: rgba(255, 71, 87, 0.1);
+      color: var(--error);
+      border: 1px solid rgba(255, 71, 87, 0.15);
+      opacity: 0.6;
+    }
+
+    .tracks-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.05);
+      margin: 8px 0;
+    }
+
+    .tracks-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+    }
+
+    .tracks-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.55rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.active-a { background: var(--conn-a); }
+    .legend-swatch.active-b { background: var(--conn-b); }
+    .legend-swatch.muted-swatch {
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(128, 128, 128, 0.3) 0px,
+        rgba(128, 128, 128, 0.3) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+    }
+
+    .tracks-time {
+      font-size: 0.55rem;
+      color: var(--text-secondary);
+      opacity: 0.5;
+    }
+
+    .round-indicator {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    /* ========================================================
+       Messages
+       ======================================================== */
+
     .messages {
       max-height: 300px;
       overflow-y: auto;
@@ -354,36 +463,6 @@
       flex: 1;
     }
 
-    .waveform-container {
-      height: 60px;
-      background: var(--bg-primary);
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 1rem 0;
-      position: relative;
-    }
-
-    .speaking-indicator {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .speaking-indicator.active {
-      opacity: 1;
-      color: var(--success);
-    }
-
-    canvas {
-      width: 100%;
-      height: 100%;
-    }
-
     .empty-state {
       text-align: center;
       padding: 2rem;
@@ -391,55 +470,11 @@
       font-size: 0.9rem;
     }
 
-    /* Architecture diagram */
-    .architecture {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 2rem;
-      padding: 1rem;
-      font-size: 0.75rem;
-    }
-
-    .arch-conn {
-      text-align: center;
-      padding: 0.75rem 1.5rem;
-      border-radius: 8px;
-      border: 2px dashed;
-    }
-
-    .arch-conn.a {
-      border-color: var(--conn-a);
-      color: var(--conn-a);
-    }
-
-    .arch-conn.b {
-      border-color: var(--conn-b);
-      color: var(--conn-b);
-    }
-
-    .arch-arrow {
-      color: var(--text-secondary);
-      font-size: 1.5rem;
-    }
-
-    /* Scrollbar styling */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: var(--bg-primary);
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--accent-secondary);
-      border-radius: 3px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--accent-primary);
-    }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-secondary); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
   </style>
 </head>
 <body>
@@ -466,39 +501,14 @@
       </div>
     </div>
 
-    <!-- Connection Status Card -->
+    <!-- Connection + Controls Card -->
     <div class="card">
-      <div class="card-title">Connection Status</div>
-      
+      <div class="card-title">Connection</div>
       <div class="status-bar">
         <div class="status-indicator" id="statusIndicator"></div>
         <span class="status-text" id="statusText">Disconnected</span>
+        <span class="round-indicator" id="roundIndicator" style="margin-left: auto;"></span>
       </div>
-
-      <div class="conn-status">
-        <div class="conn-box conn-a" id="connAStatus">
-          <div class="conn-name">Connection A</div>
-          <div class="conn-role">
-            <span class="role-icon" id="connAIcon">⏸</span>
-            <span id="connARole">Idle</span>
-          </div>
-        </div>
-        <div class="conn-box conn-b" id="connBStatus">
-          <div class="conn-name">Connection B</div>
-          <div class="conn-role">
-            <span class="role-icon" id="connBIcon">⏸</span>
-            <span id="connBRole">Idle</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="round-indicator" id="roundIndicator">Round: -</div>
-
-      <div class="waveform-container">
-        <canvas id="waveform"></canvas>
-        <div class="speaking-indicator" id="speakingIndicator">🔊 AI Speaking (Uninterruptible)</div>
-      </div>
-
       <div class="controls">
         <button class="btn-primary" id="connectBtn">
           <span>⚡</span> Connect
@@ -512,23 +522,61 @@
       </div>
     </div>
 
-    <!-- Architecture Diagram -->
-    <div class="card">
-      <div class="card-title">How It Works</div>
-      <div class="architecture">
-        <div class="arch-conn a">
-          <div>🎤 Listening</div>
-          <div style="font-size: 0.65rem; opacity: 0.7;">VAD Enabled</div>
+    <!-- Audio Tracks Card -->
+    <div class="card audio-tracks-card">
+      <div class="card-title">Audio Tracks</div>
+      <div class="speaking-banner" id="speakingBanner">🔊 AI Speaking — Uninterruptible Mode</div>
+
+      <!-- Connection A tracks -->
+      <div class="tracks-group">
+        <div class="tracks-group-label a">Connection A</div>
+        <div class="track">
+          <div class="track-label a">🎤 IN</div>
+          <div class="track-canvas-wrap"><canvas id="trackAIn"></canvas></div>
+          <div class="track-badge muted" id="badgeAIn">MUTED</div>
         </div>
-        <div class="arch-arrow">⇄</div>
-        <div class="arch-conn b">
-          <div>🔊 Speaking</div>
-          <div style="font-size: 0.65rem; opacity: 0.7;">VAD Disabled</div>
+        <div class="track">
+          <div class="track-label a">🔊 OUT</div>
+          <div class="track-canvas-wrap"><canvas id="trackAOut"></canvas></div>
+          <div class="track-badge muted" id="badgeAOut">MUTED</div>
         </div>
       </div>
-      <p style="text-align: center; font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem;">
-        Roles swap after each response. The speaking connection cannot be interrupted by noise.
-      </p>
+
+      <div class="tracks-divider"></div>
+
+      <!-- Connection B tracks -->
+      <div class="tracks-group">
+        <div class="tracks-group-label b">Connection B</div>
+        <div class="track">
+          <div class="track-label b">🎤 IN</div>
+          <div class="track-canvas-wrap"><canvas id="trackBIn"></canvas></div>
+          <div class="track-badge muted" id="badgeBIn">MUTED</div>
+        </div>
+        <div class="track">
+          <div class="track-label b">🔊 OUT</div>
+          <div class="track-canvas-wrap"><canvas id="trackBOut"></canvas></div>
+          <div class="track-badge muted" id="badgeBOut">MUTED</div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="tracks-footer">
+        <div class="tracks-legend">
+          <div class="legend-item">
+            <div class="legend-swatch active-a"></div>
+            <span>A Active</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch active-b"></div>
+            <span>B Active</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch muted-swatch"></div>
+            <span>Muted</span>
+          </div>
+        </div>
+        <div class="tracks-time">← older &nbsp;&nbsp; time →</div>
+      </div>
     </div>
 
     <!-- Messages Card -->
@@ -539,7 +587,6 @@
           Messages will appear here once connected...
         </div>
       </div>
-
       <div class="input-row" style="margin-top: 1rem;">
         <input type="text" id="messageInput" placeholder="Type a message..." disabled />
         <button class="btn-primary" id="sendBtn" disabled>Send</button>
@@ -551,7 +598,9 @@
     // Import from local build
     import { RealtimeAgent, DualAgentSession } from '../../dist/index.mjs';
 
+    // ================================================================
     // DOM Elements
+    // ================================================================
     const apiKeyInput = document.getElementById('apiKey');
     const saveKeyCheckbox = document.getElementById('saveKey');
     const instructionsInput = document.getElementById('instructions');
@@ -563,33 +612,75 @@
     const messagesContainer = document.getElementById('messages');
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
-    const waveformCanvas = document.getElementById('waveform');
-    const ctx = waveformCanvas.getContext('2d');
-    const speakingIndicator = document.getElementById('speakingIndicator');
+    const speakingBanner = document.getElementById('speakingBanner');
     const roundIndicator = document.getElementById('roundIndicator');
-    
-    // Connection status elements
-    const connAStatus = document.getElementById('connAStatus');
-    const connBStatus = document.getElementById('connBStatus');
-    const connAIcon = document.getElementById('connAIcon');
-    const connBIcon = document.getElementById('connBIcon');
-    const connARole = document.getElementById('connARole');
-    const connBRole = document.getElementById('connBRole');
 
+    // Track canvases
+    const canvasAIn = document.getElementById('trackAIn');
+    const canvasAOut = document.getElementById('trackAOut');
+    const canvasBIn = document.getElementById('trackBIn');
+    const canvasBOut = document.getElementById('trackBOut');
+
+    // Track badges
+    const badgeAIn = document.getElementById('badgeAIn');
+    const badgeAOut = document.getElementById('badgeAOut');
+    const badgeBIn = document.getElementById('badgeBIn');
+    const badgeBOut = document.getElementById('badgeBOut');
+
+    // ================================================================
+    // State
+    // ================================================================
     let session = null;
+    let sessionA = null; // Stable reference to connection A
+    let sessionB = null; // Stable reference to connection B
     let animationId = null;
 
+    // Output audio analysers (from captureStream)
+    let outAnalyserA = null;
+    let outAnalyserB = null;
+    let sharedAudioCtx = null;
+
+    // Track state: which channels are active/muted
+    const trackState = {
+      aIn:  { muted: true, level: 0 },
+      aOut: { muted: true, level: 0 },
+      bIn:  { muted: true, level: 0 },
+      bOut: { muted: true, level: 0 },
+    };
+
+    let currentSpeakerLabel = null; // 'A' or 'B'
+    let aiSpeaking = false;
+
+    // Track drawing constants
+    const PX_PER_TICK = 2;
+    const TICK_INTERVAL = 60; // ms between track updates
+    let lastTickTime = 0;
+
+    // Colors
+    const COLORS = {
+      aActive: '#4ecdc4',
+      aActiveDim: 'rgba(78, 205, 196, 0.25)',
+      aMuted: 'rgba(78, 205, 196, 0.06)',
+      bActive: '#ff6b9d',
+      bActiveDim: 'rgba(255, 107, 157, 0.25)',
+      bMuted: 'rgba(255, 107, 157, 0.06)',
+      mutedStripe: 'rgba(128, 128, 128, 0.12)',
+    };
+
+    // ================================================================
     // Load saved API Key
+    // ================================================================
     const SAVED_KEY = localStorage.getItem('openai_api_key');
     if (SAVED_KEY) {
       apiKeyInput.value = SAVED_KEY;
       saveKeyCheckbox.checked = true;
     }
 
-    // Update UI based on connection status
+    // ================================================================
+    // UI Helpers
+    // ================================================================
     function updateStatus(status) {
       statusIndicator.className = 'status-indicator';
-      
       switch (status) {
         case 'connected':
           statusIndicator.classList.add('connected');
@@ -611,120 +702,221 @@
           interruptBtn.disabled = true;
           messageInput.disabled = true;
           sendBtn.disabled = true;
-          updateConnRoles('A', 'idle', 'idle');
-          roundIndicator.textContent = 'Round: -';
+          roundIndicator.textContent = '';
           break;
       }
     }
 
-    // Update connection role display
-    function updateConnRoles(listener, listenerRole, speakerRole) {
-      const isAListener = listener === 'A';
-      
-      // Reset classes
-      connAStatus.classList.remove('listening', 'speaking');
-      connBStatus.classList.remove('listening', 'speaking');
-      
-      if (listenerRole === 'idle') {
-        connAIcon.textContent = '⏸';
-        connBIcon.textContent = '⏸';
-        connARole.textContent = 'Idle';
-        connBRole.textContent = 'Idle';
-        return;
-      }
-      
-      if (isAListener) {
-        connAStatus.classList.add('listening');
-        connBStatus.classList.add('speaking');
-        connAIcon.textContent = '🎤';
-        connBIcon.textContent = '🔊';
-        connARole.textContent = 'Listening';
-        connBRole.textContent = 'Speaking';
-      } else {
-        connBStatus.classList.add('listening');
-        connAStatus.classList.add('speaking');
-        connBIcon.textContent = '🎤';
-        connAIcon.textContent = '🔊';
-        connBRole.textContent = 'Listening';
-        connARole.textContent = 'Speaking';
-      }
-    }
-
-    // Add message to UI
     function addMessage(type, content) {
-      // Remove empty state if present
       const emptyState = messagesContainer.querySelector('.empty-state');
-      if (emptyState) {
-        emptyState.remove();
-      }
+      if (emptyState) emptyState.remove();
 
       const messageEl = document.createElement('div');
       messageEl.className = `message ${type}`;
-      
       const labelText = type === 'user' ? 'You' : type === 'assistant' ? 'Assistant' : 'System';
       messageEl.innerHTML = `
         <div class="message-label">${labelText}</div>
         <div>${content}</div>
       `;
-      
       messagesContainer.appendChild(messageEl);
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
-    // Draw waveform
-    function drawWaveform(analyserNode) {
-      if (!analyserNode) {
-        ctx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+    // ================================================================
+    // Track State Management
+    // ================================================================
+    function updateTrackMutedStates() {
+      if (!currentSpeakerLabel) {
+        // Not connected yet — all muted
+        trackState.aIn.muted = true;
+        trackState.aOut.muted = true;
+        trackState.bIn.muted = true;
+        trackState.bOut.muted = true;
+      } else if (!aiSpeaking) {
+        // IDLE: speaker has mic ON + speaker ON, listener is standby
+        const spkA = currentSpeakerLabel === 'A';
+        trackState.aIn.muted  = !spkA;   // A mic on if A is speaker
+        trackState.aOut.muted = !spkA;   // A speaker on if A is speaker
+        trackState.bIn.muted  = spkA;    // B mic on if B is speaker
+        trackState.bOut.muted = spkA;    // B speaker on if B is speaker
+      } else {
+        // AI_SPEAKING: speaker mic OFF + speaker ON, listener mic ON + speaker OFF
+        if (currentSpeakerLabel === 'A') {
+          trackState.aIn.muted  = true;   // A mic OFF (AI speaking, no interruption)
+          trackState.aOut.muted = false;  // A speaker ON (playing AI audio)
+          trackState.bIn.muted  = false;  // B mic ON (recording user)
+          trackState.bOut.muted = true;   // B speaker OFF
+        } else {
+          trackState.aIn.muted  = false;  // A mic ON (recording user)
+          trackState.aOut.muted = true;   // A speaker OFF
+          trackState.bIn.muted  = true;   // B mic OFF (AI speaking)
+          trackState.bOut.muted = false;  // B speaker ON (playing AI audio)
+        }
+      }
+
+      // Update badge displays
+      updateBadge(badgeAIn, trackState.aIn.muted);
+      updateBadge(badgeAOut, trackState.aOut.muted);
+      updateBadge(badgeBIn, trackState.bIn.muted);
+      updateBadge(badgeBOut, trackState.bOut.muted);
+    }
+
+    function updateBadge(el, muted) {
+      el.className = 'track-badge ' + (muted ? 'muted' : 'active');
+      el.textContent = muted ? 'MUTED' : 'ACTIVE';
+    }
+
+    // ================================================================
+    // Audio Level Reading
+    // ================================================================
+    function getAudioLevel(analyserNode) {
+      if (!analyserNode) return 0;
+      const data = new Uint8Array(analyserNode.frequencyBinCount);
+      analyserNode.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sum += v * v;
+      }
+      return Math.min(1, Math.sqrt(sum / data.length) * 3); // amplify for visibility
+    }
+
+    function updateTrackLevels() {
+      // Mic input levels (from AnalyserNode on each session's mic)
+      trackState.aIn.level = sessionA?.analyserNode
+        ? getAudioLevel(sessionA.analyserNode) : 0;
+      trackState.bIn.level = sessionB?.analyserNode
+        ? getAudioLevel(sessionB.analyserNode) : 0;
+
+      // Speaker output levels (from captured audio streams)
+      trackState.aOut.level = outAnalyserA
+        ? getAudioLevel(outAnalyserA) : 0;
+      trackState.bOut.level = outAnalyserB
+        ? getAudioLevel(outAnalyserB) : 0;
+    }
+
+    function setupOutputAnalysers() {
+      // Try to capture audio output streams for level visualization
+      try {
+        sharedAudioCtx = new AudioContext();
+
+        if (sessionA?.audioElement?.captureStream) {
+          const streamA = sessionA.audioElement.captureStream();
+          if (streamA.getAudioTracks().length > 0) {
+            const srcA = sharedAudioCtx.createMediaStreamSource(streamA);
+            outAnalyserA = sharedAudioCtx.createAnalyser();
+            outAnalyserA.fftSize = 256;
+            srcA.connect(outAnalyserA);
+          }
+        }
+
+        if (sessionB?.audioElement?.captureStream) {
+          const streamB = sessionB.audioElement.captureStream();
+          if (streamB.getAudioTracks().length > 0) {
+            const srcB = sharedAudioCtx.createMediaStreamSource(streamB);
+            outAnalyserB = sharedAudioCtx.createAnalyser();
+            outAnalyserB.fftSize = 256;
+            srcB.connect(outAnalyserB);
+          }
+        }
+
+        console.log('[UI] Output analysers setup:', 
+          outAnalyserA ? 'A OK' : 'A skip', 
+          outAnalyserB ? 'B OK' : 'B skip');
+      } catch (e) {
+        console.warn('[UI] Could not setup output analysers:', e);
+      }
+    }
+
+    // ================================================================
+    // Track Canvas Drawing
+    // ================================================================
+    function initCanvases() {
+      for (const canvas of [canvasAIn, canvasAOut, canvasBIn, canvasBOut]) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.floor(rect.width * 2); // 2x for retina
+        canvas.height = Math.floor(rect.height * 2);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function drawTrackTick(canvas, level, muted, colorKey) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Shift existing content left
+      const imageData = ctx.getImageData(PX_PER_TICK, 0, w - PX_PER_TICK, h);
+      ctx.putImageData(imageData, 0, 0);
+
+      // Clear right edge
+      ctx.clearRect(w - PX_PER_TICK, 0, PX_PER_TICK, h);
+
+      if (muted) {
+        // Muted: draw subtle striped pattern
+        const stripeColor = colorKey === 'a' ? COLORS.aMuted : COLORS.bMuted;
+        ctx.fillStyle = stripeColor;
+        ctx.fillRect(w - PX_PER_TICK, 0, PX_PER_TICK, h);
+
+        // Draw thin dashed center line
+        ctx.fillStyle = COLORS.mutedStripe;
+        const centerY = Math.floor(h / 2);
+        ctx.fillRect(w - PX_PER_TICK, centerY, PX_PER_TICK, 1);
+      } else {
+        // Active: draw level bar centered vertically
+        const barHeight = Math.max(2, level * h * 0.9);
+        const y = (h - barHeight) / 2;
+        const activeColor = colorKey === 'a' ? COLORS.aActive : COLORS.bActive;
+        const dimColor = colorKey === 'a' ? COLORS.aActiveDim : COLORS.bActiveDim;
+
+        // Dim background fill to show "active" even at 0 level
+        ctx.fillStyle = dimColor;
+        ctx.fillRect(w - PX_PER_TICK, 0, PX_PER_TICK, h);
+
+        // Level bar
+        ctx.fillStyle = activeColor;
+        ctx.fillRect(w - PX_PER_TICK, y, PX_PER_TICK, barHeight);
+      }
+    }
+
+    // ================================================================
+    // Animation Loop
+    // ================================================================
+    function animationLoop(timestamp) {
+      if (!session || session.status !== 'connected') {
         return;
       }
 
-      const bufferLength = analyserNode.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
+      animationId = requestAnimationFrame(animationLoop);
 
-      function draw() {
-        if (!session || session.status !== 'connected') {
-          ctx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
-          return;
-        }
+      // Throttle track updates
+      if (timestamp - lastTickTime < TICK_INTERVAL) return;
+      lastTickTime = timestamp;
 
-        animationId = requestAnimationFrame(draw);
-        analyserNode.getByteTimeDomainData(dataArray);
+      // Update audio levels
+      updateTrackLevels();
 
-        // Set canvas size
-        waveformCanvas.width = waveformCanvas.offsetWidth * 2;
-        waveformCanvas.height = waveformCanvas.offsetHeight * 2;
+      // Apply muted state (levels are 0 when muted track.enabled=false anyway,
+      // but we still want the visual distinction)
+      const aInLevel  = trackState.aIn.muted  ? 0 : trackState.aIn.level;
+      const aOutLevel = trackState.aOut.muted ? 0 : trackState.aOut.level;
+      const bInLevel  = trackState.bIn.muted  ? 0 : trackState.bIn.level;
+      const bOutLevel = trackState.bOut.muted ? 0 : trackState.bOut.level;
 
-        ctx.fillStyle = '#0f0f23';
-        ctx.fillRect(0, 0, waveformCanvas.width, waveformCanvas.height);
-
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = session.isSpeaking ? '#00d9a5' : '#e94560';
-        ctx.beginPath();
-
-        const sliceWidth = waveformCanvas.width / bufferLength;
-        let x = 0;
-
-        for (let i = 0; i < bufferLength; i++) {
-          const v = dataArray[i] / 128.0;
-          const y = (v * waveformCanvas.height) / 2;
-
-          if (i === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
-          }
-
-          x += sliceWidth;
-        }
-
-        ctx.lineTo(waveformCanvas.width, waveformCanvas.height / 2);
-        ctx.stroke();
-      }
-
-      draw();
+      // Draw each track
+      drawTrackTick(canvasAIn,  aInLevel,  trackState.aIn.muted,  'a');
+      drawTrackTick(canvasAOut, aOutLevel, trackState.aOut.muted, 'a');
+      drawTrackTick(canvasBIn,  bInLevel,  trackState.bIn.muted,  'b');
+      drawTrackTick(canvasBOut, bOutLevel, trackState.bOut.muted, 'b');
     }
 
-    // Connect button handler
+    // ================================================================
+    // Connect / Disconnect / Interrupt
+    // ================================================================
     connectBtn.addEventListener('click', async () => {
       const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
@@ -732,7 +924,6 @@
         return;
       }
 
-      // Save or remove API Key
       if (saveKeyCheckbox.checked) {
         localStorage.setItem('openai_api_key', apiKey);
       } else {
@@ -740,58 +931,76 @@
       }
 
       try {
-        // Create agent with current instructions
         const agent = new RealtimeAgent({
           name: 'Assistant',
           instructions: instructionsInput.value.trim(),
           voice: 'alloy',
         });
 
-        // Add a sample tool
         agent.addTool({
           name: 'get_current_time',
           description: 'Get the current date and time',
-          handler: () => {
-            return new Date().toLocaleString();
-          }
+          handler: () => new Date().toLocaleString(),
         });
 
-        // Create session
         session = new DualAgentSession(agent);
 
-        // Set up event listeners
+        // ---- Event Handlers ----
+
         session.on('connection.changed', (status) => {
           updateStatus(status);
           if (status === 'connected') {
-            addMessage('system', 'Connected - AI speech is now uninterruptible by noise!');
-            
-            // Get analyser from the listener session
-            if (session.listener) {
-              drawWaveform(session.listener.analyserNode);
+            addMessage('system', 'Connected — dual-agent mode active');
+
+            // Get stable references to A and B sessions
+            if (session.speaker?.label === 'A') {
+              sessionA = session.speaker;
+              sessionB = session.listener;
+            } else {
+              sessionA = session.listener;
+              sessionB = session.speaker;
             }
+
+            // Init canvases and start animation
+            initCanvases();
+
+            // Setup output audio analysers (slight delay to let audio elements initialize)
+            setTimeout(() => setupOutputAnalysers(), 1500);
+
+            // Start animation loop
+            animationId = requestAnimationFrame(animationLoop);
           }
         });
 
         session.on('roles.swapped', ({ round, listener, speaker }) => {
-          updateConnRoles(listener, 'listening', 'speaking');
-          roundIndicator.textContent = `Round: ${round}`;
-          addMessage('system', `Roles swapped - Connection ${listener} listening, Connection ${speaker} speaking`);
+          currentSpeakerLabel = speaker;
+          aiSpeaking = false;
+          updateTrackMutedStates();
+          roundIndicator.textContent = `Round ${round}  •  Speaker: ${speaker}`;
+          addMessage('system',
+            `Round ${round} — ${speaker} is speaker (VAD ON), ${listener} is standby`);
         });
 
         session.on('speech.started', () => {
-          speakingIndicator.classList.add('active');
+          aiSpeaking = true;
+          updateTrackMutedStates();
+          speakingBanner.classList.add('active');
           interruptBtn.disabled = false;
         });
 
         session.on('speech.completed', () => {
-          speakingIndicator.classList.remove('active');
+          aiSpeaking = false;
+          updateTrackMutedStates();
+          speakingBanner.classList.remove('active');
           interruptBtn.disabled = true;
         });
 
         session.on('speech.interrupted', () => {
-          speakingIndicator.classList.remove('active');
+          aiSpeaking = false;
+          updateTrackMutedStates();
+          speakingBanner.classList.remove('active');
           interruptBtn.disabled = true;
-          addMessage('system', 'AI speech interrupted by user');
+          addMessage('system', 'AI speech interrupted');
         });
 
         session.on('message.completed', (message) => {
@@ -804,10 +1013,7 @@
 
         // Connect
         updateStatus('connecting');
-        
-        await session.connect({
-          apiKey,
-        });
+        await session.connect({ apiKey });
 
       } catch (error) {
         console.error('Connection failed:', error);
@@ -816,27 +1022,39 @@
       }
     });
 
-    // Disconnect button handler
     disconnectBtn.addEventListener('click', () => {
       if (session) {
         session.disconnect();
         session = null;
+        sessionA = null;
+        sessionB = null;
+        outAnalyserA = null;
+        outAnalyserB = null;
+        if (sharedAudioCtx) {
+          sharedAudioCtx.close();
+          sharedAudioCtx = null;
+        }
+        currentSpeakerLabel = null;
+        aiSpeaking = false;
+        updateTrackMutedStates();
+        speakingBanner.classList.remove('active');
         addMessage('system', 'Disconnected');
-        speakingIndicator.classList.remove('active');
         if (animationId) {
           cancelAnimationFrame(animationId);
+          animationId = null;
         }
       }
     });
 
-    // Interrupt button handler
     interruptBtn.addEventListener('click', async () => {
       if (session && session.isSpeaking) {
         await session.interrupt();
       }
     });
 
-    // Send message handler
+    // ================================================================
+    // Text Message Send
+    // ================================================================
     function sendMessage() {
       const content = messageInput.value.trim();
       if (content && session && session.isConnected) {
@@ -848,14 +1066,19 @@
 
     sendBtn.addEventListener('click', sendMessage);
     messageInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        sendMessage();
-      }
+      if (e.key === 'Enter') sendMessage();
     });
 
-    // Initialize canvas size
-    waveformCanvas.width = waveformCanvas.offsetWidth * 2;
-    waveformCanvas.height = waveformCanvas.offsetHeight * 2;
+    // ================================================================
+    // Handle window resize (re-init canvases)
+    // ================================================================
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (session?.isConnected) initCanvases();
+      }, 200);
+    });
   </script>
 </body>
 </html>
